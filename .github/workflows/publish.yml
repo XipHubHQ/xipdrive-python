@@ -1,11 +1,12 @@
 # The SDK's publish to PyPI. A release of this repository, once published, starts it, and nothing
-# else does. The build job checks out the release's tag, makes the environment uv.lock pins with no
-# cache, and runs scripts/gates.sh: the SDK as openapi.json generates it, failing on any drift, then
-# ruff, mypy and the build, all offline. Then it runs the specs, builds the sdist and the wheel into
-# dist/ offline, and checks that both carry the tag's version. Only the publish job may ask GitHub
-# for an OIDC token, which PyPI takes from this workflow in the pypi environment as the project's
-# trusted publisher, so no token or secret is stored anywhere. That job uploads the two files the
-# build job made, with their attestations. Each action is pinned by its commit, its version beside it.
+# else does. The build job stops unless the docs page the README links answers, checks out the
+# release's tag, makes the environment uv.lock pins with no cache, and runs scripts/gates.sh: the SDK
+# as openapi.json generates it, failing on any drift, then ruff, mypy and the build, all offline.
+# Then it runs the specs, builds the sdist and the wheel into dist/ offline, and checks that both
+# carry the tag's version. Only the publish job may ask GitHub for an OIDC token, which PyPI takes
+# from this workflow in the pypi environment as the project's trusted publisher, so no token or
+# secret is stored anywhere. That job uploads the two files the build job made, with their
+# attestations. Each action is pinned by its commit, its version beside it.
 name: publish
 
 on:
@@ -20,6 +21,10 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Check that the docs page the README links answers
+        run: >-
+          curl --fail --silent --show-error --max-time 30 --output /dev/null
+          https://developer.xipdrive.com/docs/sdks/
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
