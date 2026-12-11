@@ -15,7 +15,6 @@ dependencies = [
 Homepage = "https://github.com/XipHubHQ/xipdrive-python"
 Source = "https://github.com/XipHubHQ/xipdrive-python"
 "Bug Tracker" = "https://xipdrive.com/contact/"
-Support = "https://xipdrive.com/contact/"
 
 [dependency-groups]
 dev = [
