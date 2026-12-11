@@ -31,7 +31,7 @@ jobs:
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
           version: "0.13.10"
-          python-version: "3.14"
+          python-version: "3.12"
           enable-cache: false
       - name: Make the environment uv.lock pins
         run: uv sync --locked --no-install-project --no-build
