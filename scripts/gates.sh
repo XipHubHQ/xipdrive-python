@@ -6,6 +6,8 @@
 # own backend.
 set -eu
 cd "$(dirname "$0")/.."
+# The scan for keys before each push, .githooks/pre-push, is turned on in each clone that runs the gate.
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git config core.hooksPath .githooks || true; fi
 export UV_OFFLINE=1
 
 sh scripts/generate.sh
