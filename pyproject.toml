@@ -1,0 +1,52 @@
+[project]
+name = "xipdrive-sdk"
+version = "0.1.0"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD-PARTY-NOTICES.md"]
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.23.1,<0.29.0",
+    "attrs>=22.2.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/XipHubHQ/xipdrive-python"
+Source = "https://github.com/XipHubHQ/xipdrive-python"
+"Bug Tracker" = "https://xipdrive.com/contact/"
+
+[dependency-groups]
+dev = [
+    "openapi-python-client==0.29.1",
+    "ruff",
+    "mypy",
+    "pytest",
+]
+
+# Only what was published at least a day before this date resolves, as the private repository holds
+# its npm packages to a minimum age.
+[tool.uv]
+exclude-newer = "2026-12-10T06:34:03Z"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "xipdrive_sdk"
+module-root = ""
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["F", "I", "UP"]
+
+[tool.mypy]
+strict = true
+files = ["xipdrive_sdk", "tests", "examples"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The specs read the package from this checkout: uv sync --no-install-project installs it nowhere.
+pythonpath = ["."]
