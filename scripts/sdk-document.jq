@@ -5,6 +5,17 @@
 
 def operations(f): .paths |= map_values(map_values(if type == "object" then f else . end));
 
+# The references into the document's components a value holds, and each that those lead to.
+def pointed: [.. | objects | ."$ref"? | strings | select(startswith("#/components/"))];
+def followed($document):
+  {seen: [], todo: .}
+  | until(.todo == [];
+      .todo[0] as $ref
+      | .todo |= .[1:]
+      | if (.seen | index($ref)) != null then .
+        else .seen += [$ref] | .todo += ($document | getpath($ref | ltrimstr("#/") | split("/")) | pointed) end)
+  | .seen;
+
 # The names of the schemas a value's references lead to, by one step.
 def refs: [.. | objects | ."$ref"? | strings | select(startswith("#/components/schemas/")) | ltrimstr("#/components/schemas/")];
 
@@ -18,9 +29,30 @@ def reachable($schemas):
         else .seen += [$name] | .todo += ($schemas[$name] | refs) end)
   | .seen;
 
+# The SDK offers what a team's API key is for, but the IPFS Pinning Service API at /pins, which
+# IPFS's own tools call: the /my operations take a person's access token and the /.well-known one is
+# an OAuth library's to read. scripts/sdk-operations.json names each operation offered and each set
+# aside, by its method and path, and a document with one it doesn't name, or without one it offers,
+# is looked at before the SDK is generated from it. The ones set aside go, with the parts of the
+# document only they use and the access token's scheme.
+$operations[0] as $list
+| [.paths | to_entries[] | .key as $path | .value | keys[]
+   | select(. as $method | ["get", "put", "post", "delete", "options", "head", "patch", "trace"] | index($method) != null)
+   | "\(.) \($path)"] as $named
+| if ($named - $list.offered - $list.aside) != [] or ($list.offered - $named) != [] then
+    error("openapi.json's operations aren't those scripts/sdk-operations.json names: \((($named - $list.offered - $list.aside) + ($list.offered - $named)) | join(", ")): say which the SDK offers before generating it")
+  else . end
+| . as $whole
+| .paths |= with_entries(.key as $path | .value |= with_entries(select("\(.key) \($path)" as $operation | $list.aside | index($operation) == null)))
+| (([.paths, .webhooks] | pointed | followed($whole))) as $used
+| (($whole.paths | pointed | followed($whole)) - $used) as $unused
+| delpaths($unused | map(ltrimstr("#/") | split("/")))
+| .paths |= with_entries(select(.value != {}))
+| del(.components.securitySchemes.oauth2)
+
 # The SDK takes an API key alone, and XipDrive sends it on every request. The document's security,
 # which names that key's scheme, is set aside, so every call takes the client alike.
-if (.components.securitySchemes | keys) != ["apiKey"]
+| if (.components.securitySchemes | keys) != ["apiKey"]
   or .components.securitySchemes.apiKey.type != "http"
   or .components.securitySchemes.apiKey.scheme != "bearer"
 then error("openapi.json's security schemes aren't apiKey, a bearer token, alone: see what the SDK should offer before generating it")

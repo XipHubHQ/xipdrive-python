@@ -16,33 +16,46 @@ from tests.contract import Operation, load
 from tests.standin import StandIn, same
 from xipdrive_sdk import API_VERSION, XipDrive
 from xipdrive_sdk.api.audit import get_audit_public_key, list_audit_events
+from xipdrive_sdk.api.autofill import get_autofill_import, import_autofill_set, list_autofill_sets
 from xipdrive_sdk.api.events import get_event, list_events, redeliver_event
 from xipdrive_sdk.api.files import (
+    complete_file_upload,
+    create_file_upload,
     get_file_content,
+    get_file_keywords,
+    get_import,
     get_item,
     get_space,
+    import_zip,
+    list_doc_types,
     list_folder_items,
+    list_keywords,
     list_space_items,
+    set_file_keywords,
+    set_file_type,
+    sign_file_upload_parts,
 )
 from xipdrive_sdk.api.pinning import (
-    add_pin,
     complete_upload,
     create_upload,
-    get_pin,
     get_publication,
-    list_pins,
-    remove_pin,
-    replace_pin,
     sign_upload_parts,
 )
 from xipdrive_sdk.models import (
     APIError,
+    CompleteFileUpload,
+    CompleteFileUploadPartsItem,
+    CompleteFileUploadValuesItem,
     CompleteUpload,
     CompleteUploadPartsItem,
     CreateUpload,
-    Pin,
-    PinError,
+    ImportAutofill,
+    ImportZip,
     RedeliverEvent,
+    SetKeywords,
+    SetKeywordsSetItem,
+    SetType,
+    SetTypeValuesItem,
     SignUploadParts,
     SpaceChangedEvent,
     WebhookTestEvent,
@@ -50,9 +63,9 @@ from xipdrive_sdk.models import (
 
 API_KEY = "xipdrive_key_live_example"
 
-# A cursor, a content ID and an instant of the shapes the document takes.
+# A cursor, a second ID and an instant of the shapes the document takes.
 CURSOR = "MjAyNi0xMS0wMlQxNDowNTowOS4xMjNafDAxSkNCNlM4RTlGMEcxSDJKM0s0TTVONlA3"
-CONTENT_ID = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"
+OTHER_ID = "01JCB8B2C3D4E5F6G7H8J9K0M1"
 INSTANT = "2026-11-02T14:05:09.123Z"
 
 # One call of each operation, by its operation id, with arguments the document takes: each answers
@@ -107,23 +120,65 @@ CALLS: dict[str, Callable[[XipDrive], object]] = {
         idempotency_key="complete-upload-1",
     ),
     "getPublication": lambda xipdrive: get_publication.sync(ID, client=xipdrive),
-    "listPins": lambda xipdrive: list_pins.sync(
+    "getFileKeywords": lambda xipdrive: get_file_keywords.sync(ID, client=xipdrive),
+    "listKeywords": lambda xipdrive: list_keywords.sync(
+        client=xipdrive, limit=50, starting_after=CURSOR
+    ),
+    "listDocTypes": lambda xipdrive: list_doc_types.sync(
+        client=xipdrive, limit=50, ending_before=CURSOR
+    ),
+    "setFileKeywords": lambda xipdrive: set_file_keywords.sync(
+        ID,
         client=xipdrive,
-        cid=CONTENT_ID,
-        name="board",
-        match="partial",
-        status="queued,pinned",
-        before=INSTANT,
-        after=INSTANT,
-        limit=10,
-        meta='{"team": "board"}',
+        body=SetKeywords(
+            set_=[SetKeywordsSetItem(keyword_id=ID, value="LN20431")], clear=[OTHER_ID]
+        ),
+        idempotency_key="set-keywords-1",
     ),
-    "addPin": lambda xipdrive: add_pin.sync(client=xipdrive, body=Pin(cid=CONTENT_ID, name="a")),
-    "getPin": lambda xipdrive: get_pin.sync(ID, client=xipdrive),
-    "replacePin": lambda xipdrive: replace_pin.sync(
-        ID, client=xipdrive, body=Pin(cid=CONTENT_ID, origins=["/ip4/203.0.113.7/tcp/4001"])
+    "setFileType": lambda xipdrive: set_file_type.sync(
+        ID,
+        client=xipdrive,
+        body=SetType(doc_type_id=ID, values=[SetTypeValuesItem(keyword_id=ID, value="LN20431")]),
+        idempotency_key="set-type-1",
     ),
-    "removePin": lambda xipdrive: remove_pin.sync(ID, client=xipdrive),
+    "createFileUpload": lambda xipdrive: create_file_upload.sync(
+        client=xipdrive,
+        body=CreateUpload(size_bytes=524288, media_type="text/plain"),
+        idempotency_key="create-file-upload-1",
+    ),
+    "signFileUploadParts": lambda xipdrive: sign_file_upload_parts.sync(
+        ID,
+        client=xipdrive,
+        body=SignUploadParts(part_numbers=[101, 102]),
+        idempotency_key="sign-file-parts-1",
+    ),
+    "completeFileUpload": lambda xipdrive: complete_file_upload.sync(
+        ID,
+        client=xipdrive,
+        body=CompleteFileUpload(
+            name="notes.txt",
+            parts=[CompleteFileUploadPartsItem(part_number=1, etag="etag-1")],
+            doc_type_id=ID,
+            values=[CompleteFileUploadValuesItem(keyword_id=ID, value="AC0001")],
+        ),
+        idempotency_key="complete-file-upload-1",
+    ),
+    "listAutofillSets": lambda xipdrive: list_autofill_sets.sync(
+        client=xipdrive, limit=50, starting_after=CURSOR
+    ),
+    "importAutofillSet": lambda xipdrive: import_autofill_set.sync(
+        ID,
+        client=xipdrive,
+        body=ImportAutofill(item_id=ID),
+        idempotency_key="import-autofill-1",
+    ),
+    "getAutofillImport": lambda xipdrive: get_autofill_import.sync(ID, ID, client=xipdrive),
+    "importZip": lambda xipdrive: import_zip.sync(
+        client=xipdrive,
+        body=ImportZip(file_id=ID, index="loans/index.csv"),
+        idempotency_key="import-zip-1",
+    ),
+    "getImport": lambda xipdrive: get_import.sync(ID, client=xipdrive),
 }
 
 
@@ -147,7 +202,7 @@ def test_each_call_sends_its_request_as_the_document_asks(operation: Operation) 
 
     answered = CALLS[operation.id](xipdrive)
 
-    assert not isinstance(answered, APIError | PinError), answered
+    assert not isinstance(answered, APIError), answered
     assert len(stand_in.requests) == 1, stand_in.requests
     request = stand_in.requests[0]
     assert request.headers.get_list("Authorization") == [f"Bearer {API_KEY}"]

@@ -18,6 +18,10 @@ import httpx
 # The API's document, as the repository holds it.
 DOCUMENT = Path(__file__).resolve().parent.parent / "openapi.json"
 
+# The operations of the document the SDK leaves out, by method and path, as its generation does.
+OPERATIONS = DOCUMENT.parent / "scripts" / "sdk-operations.json"
+ASIDE = frozenset(json.loads(OPERATIONS.read_text(encoding="utf-8"))["aside"])
+
 # The methods an operation may have, in the order each path's are read in.
 METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 
@@ -91,7 +95,7 @@ class Document:
         for route in sorted(paths):
             item = _object(paths[route])
             for method in METHODS:
-                if isinstance(item.get(method), dict):
+                if isinstance(item.get(method), dict) and f"{method} {route}" not in ASIDE:
                     self.operations.append(self._operation(route, method, item))
 
         # The schema of the body each event posts, by the event's name.

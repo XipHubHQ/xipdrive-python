@@ -5,26 +5,26 @@ from typing import Any, TypeVar
 
 from attrs import define as _attrs_define
 
-T = TypeVar("T", bound="PinErrorError")
+T = TypeVar("T", bound="ImportAutofill")
 
 
 @_attrs_define
-class PinErrorError:
+class ImportAutofill:
     """
     Attributes:
-        reason (str):
+        item_id (str):
     """
 
-    reason: str
+    item_id: str
 
     def to_dict(self) -> dict[str, Any]:
-        reason = self.reason
+        item_id = self.item_id
 
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
             {
-                "reason": reason,
+                "item_id": item_id,
             }
         )
 
@@ -33,10 +33,10 @@ class PinErrorError:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        reason = d.pop("reason")
+        item_id = d.pop("item_id")
 
-        pin_error_error = cls(
-            reason=reason,
+        import_autofill = cls(
+            item_id=item_id,
         )
 
-        return pin_error_error
+        return import_autofill

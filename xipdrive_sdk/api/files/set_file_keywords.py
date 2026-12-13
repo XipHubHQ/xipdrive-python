@@ -1,0 +1,260 @@
+from http import HTTPStatus
+from typing import Any
+from urllib.parse import quote
+
+import httpx
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...models.api_error import APIError
+from ...models.file_keywords import FileKeywords
+from ...models.set_keywords import SetKeywords
+from ...types import UNSET, Response, Unset
+
+
+def _get_kwargs(
+    file_id: str,
+    *,
+    body: SetKeywords | Unset = UNSET,
+    idempotency_key: str,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    headers["Idempotency-Key"] = idempotency_key
+
+    _kwargs: dict[str, Any] = {
+        "method": "post",
+        "url": "/files/{file_id}/set-keywords".format(
+            file_id=quote(str(file_id), safe=""),
+        ),
+    }
+
+    if not isinstance(body, Unset):
+        _kwargs["json"] = body.to_dict()
+
+    headers["Content-Type"] = "application/json"
+
+    _kwargs["headers"] = headers
+    return _kwargs
+
+
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> APIError | FileKeywords | None:
+    if response.status_code == 200:
+        response_200 = FileKeywords.from_dict(response.json())
+
+        return response_200
+
+    if response.status_code == 400:
+        response_400 = APIError.from_dict(response.json())
+
+        return response_400
+
+    if response.status_code == 401:
+        response_401 = APIError.from_dict(response.json())
+
+        return response_401
+
+    if response.status_code == 403:
+        response_403 = APIError.from_dict(response.json())
+
+        return response_403
+
+    if response.status_code == 404:
+        response_404 = APIError.from_dict(response.json())
+
+        return response_404
+
+    if response.status_code == 409:
+        response_409 = APIError.from_dict(response.json())
+
+        return response_409
+
+    if response.status_code == 422:
+        response_422 = APIError.from_dict(response.json())
+
+        return response_422
+
+    if response.status_code == 429:
+        response_429 = APIError.from_dict(response.json())
+
+        return response_429
+
+    if response.status_code == 500:
+        response_500 = APIError.from_dict(response.json())
+
+        return response_500
+
+    if client.raise_on_unexpected_status:
+        raise errors.UnexpectedStatus(response.status_code, response.content)
+    else:
+        return None
+
+
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Response[APIError | FileKeywords]:
+    return Response(
+        status_code=HTTPStatus(response.status_code),
+        content=response.content,
+        headers=response.headers,
+        parsed=_parse_response(client=client, response=response),
+    )
+
+
+def sync_detailed(
+    file_id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    body: SetKeywords | Unset = UNSET,
+    idempotency_key: str,
+) -> Response[APIError | FileKeywords]:
+    """Set and clear a file's keyword values
+
+     Values set, each ending the one it replaces, and keywords cleared, in one change, answered with
+    every value the file then holds. Each value is held to its keyword's kind, money in its keyword's
+    own currency. A file that is a declared record still locked is refused, as it is to a person. For a
+    key made as an editor.
+
+    Scope: `files`.
+
+    Args:
+        file_id (str):
+        idempotency_key (str):
+        body (SetKeywords | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[APIError | FileKeywords]
+    """
+
+    kwargs = _get_kwargs(
+        file_id=file_id,
+        body=body,
+        idempotency_key=idempotency_key,
+    )
+
+    response = client.get_httpx_client().request(
+        **kwargs,
+    )
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    file_id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    body: SetKeywords | Unset = UNSET,
+    idempotency_key: str,
+) -> APIError | FileKeywords | None:
+    """Set and clear a file's keyword values
+
+     Values set, each ending the one it replaces, and keywords cleared, in one change, answered with
+    every value the file then holds. Each value is held to its keyword's kind, money in its keyword's
+    own currency. A file that is a declared record still locked is refused, as it is to a person. For a
+    key made as an editor.
+
+    Scope: `files`.
+
+    Args:
+        file_id (str):
+        idempotency_key (str):
+        body (SetKeywords | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        APIError | FileKeywords
+    """
+
+    return sync_detailed(
+        file_id=file_id,
+        client=client,
+        body=body,
+        idempotency_key=idempotency_key,
+    ).parsed
+
+
+async def asyncio_detailed(
+    file_id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    body: SetKeywords | Unset = UNSET,
+    idempotency_key: str,
+) -> Response[APIError | FileKeywords]:
+    """Set and clear a file's keyword values
+
+     Values set, each ending the one it replaces, and keywords cleared, in one change, answered with
+    every value the file then holds. Each value is held to its keyword's kind, money in its keyword's
+    own currency. A file that is a declared record still locked is refused, as it is to a person. For a
+    key made as an editor.
+
+    Scope: `files`.
+
+    Args:
+        file_id (str):
+        idempotency_key (str):
+        body (SetKeywords | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[APIError | FileKeywords]
+    """
+
+    kwargs = _get_kwargs(
+        file_id=file_id,
+        body=body,
+        idempotency_key=idempotency_key,
+    )
+
+    response = await client.get_async_httpx_client().request(**kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    file_id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    body: SetKeywords | Unset = UNSET,
+    idempotency_key: str,
+) -> APIError | FileKeywords | None:
+    """Set and clear a file's keyword values
+
+     Values set, each ending the one it replaces, and keywords cleared, in one change, answered with
+    every value the file then holds. Each value is held to its keyword's kind, money in its keyword's
+    own currency. A file that is a declared record still locked is refused, as it is to a person. For a
+    key made as an editor.
+
+    Scope: `files`.
+
+    Args:
+        file_id (str):
+        idempotency_key (str):
+        body (SetKeywords | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        APIError | FileKeywords
+    """
+
+    return (
+        await asyncio_detailed(
+            file_id=file_id,
+            client=client,
+            body=body,
+            idempotency_key=idempotency_key,
+        )
+    ).parsed

@@ -17,7 +17,8 @@ fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-jq -f scripts/sdk-document.jq openapi.json > "$work/openapi.json"
+jq --slurpfile operations scripts/sdk-operations.json -f scripts/sdk-document.jq \
+  openapi.json > "$work/openapi.json"
 
 # The generator writes the package's root files again and makes api/ and models/ anew, so that a
 # module the document no longer makes doesn't stay. A warning fails it, a missing ruff among them.

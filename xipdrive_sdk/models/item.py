@@ -2,9 +2,13 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
+
+if TYPE_CHECKING:
+    from ..models.item_doc_type_type_0 import ItemDocTypeType0
+
 
 T = TypeVar("T", bound="Item")
 
@@ -21,6 +25,7 @@ class Item:
         created_at (datetime.datetime):
         size_bytes (int | None):
         media_type (None | str):
+        doc_type (ItemDocTypeType0 | None):
         scan (None | str):
     """
 
@@ -32,9 +37,12 @@ class Item:
     created_at: datetime.datetime
     size_bytes: int | None
     media_type: None | str
+    doc_type: ItemDocTypeType0 | None
     scan: None | str
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.item_doc_type_type_0 import ItemDocTypeType0  # noqa: PLC0415
+
         id = self.id
 
         type_ = self.type_
@@ -54,6 +62,12 @@ class Item:
         media_type: None | str
         media_type = self.media_type
 
+        doc_type: dict[str, Any] | None
+        if isinstance(self.doc_type, ItemDocTypeType0):
+            doc_type = self.doc_type.to_dict()
+        else:
+            doc_type = self.doc_type
+
         scan: None | str
         scan = self.scan
 
@@ -69,6 +83,7 @@ class Item:
                 "created_at": created_at,
                 "size_bytes": size_bytes,
                 "media_type": media_type,
+                "doc_type": doc_type,
                 "scan": scan,
             }
         )
@@ -77,6 +92,8 @@ class Item:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.item_doc_type_type_0 import ItemDocTypeType0  # noqa: PLC0415
+
         d = dict(src_dict)
         id = d.pop("id")
 
@@ -109,6 +126,21 @@ class Item:
 
         media_type = _parse_media_type(d.pop("media_type"))
 
+        def _parse_doc_type(data: object) -> ItemDocTypeType0 | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                doc_type_type_0 = ItemDocTypeType0.from_dict(data)
+
+                return doc_type_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ItemDocTypeType0 | None, data)
+
+        doc_type = _parse_doc_type(d.pop("doc_type"))
+
         def _parse_scan(data: object) -> None | str:
             if data is None:
                 return data
@@ -125,6 +157,7 @@ class Item:
             created_at=created_at,
             size_bytes=size_bytes,
             media_type=media_type,
+            doc_type=doc_type,
             scan=scan,
         )
 

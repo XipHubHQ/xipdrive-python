@@ -14,7 +14,8 @@ VERSION = load().version
 
 FOLDER = f"https://api.xipdrive.com/folders/{ID}/items"
 UPLOADS = "https://api.xipdrive.com/uploads"
-PIN = f"https://api.xipdrive.com/pins/{ID}"
+ITEM = f"https://api.xipdrive.com/items/{ID}"
+CONTENT = f"https://api.xipdrive.com/files/{ID}/content"
 
 
 def request_of(
@@ -97,11 +98,11 @@ def test_the_reader_reads_a_patterns_end_as_the_end_of_the_text() -> None:
 
 
 def test_the_reader_refuses_a_body_where_the_operation_takes_none() -> None:
-    request = request_of("DELETE", PIN, signed(), "{}")
+    request = request_of("GET", ITEM, signed(), "{}")
 
     operation, refused = load().read_request(request, VERSION)
 
-    assert operation == "removePin"
+    assert operation == "getItem"
     assert refused == ["a body the operation takes none of"]
 
 
@@ -137,9 +138,9 @@ def test_the_reader_refuses_a_status_the_operation_doesnt_give() -> None:
 
 
 def test_the_reader_refuses_a_body_where_the_answer_carries_none() -> None:
-    request = request_of("DELETE", PIN, [])
+    request = request_of("GET", CONTENT, [])
 
-    assert load().read_answer(request, 202, "{}") == ["removePin's 202 carries no body"]
+    assert load().read_answer(request, 302, "{}") == ["getFileContent's 302 carries no body"]
 
 
 def test_the_reader_refuses_lines_unended_unreadable_or_of_no_kind_the_trail_gives() -> None:

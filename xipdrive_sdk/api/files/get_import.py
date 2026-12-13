@@ -6,19 +6,19 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
-from ...models.pin_error import PinError
-from ...models.pin_request import PinRequest
+from ...models.api_error import APIError
+from ...models.import_ import Import
 from ...types import Response
 
 
 def _get_kwargs(
-    requestid: str,
+    import_id: str,
 ) -> dict[str, Any]:
 
     _kwargs: dict[str, Any] = {
         "method": "get",
-        "url": "/pins/{requestid}".format(
-            requestid=quote(str(requestid), safe=""),
+        "url": "/imports/{import_id}".format(
+            import_id=quote(str(import_id), safe=""),
         ),
     }
 
@@ -27,41 +27,41 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> PinError | PinRequest | None:
+) -> APIError | Import | None:
     if response.status_code == 200:
-        response_200 = PinRequest.from_dict(response.json())
+        response_200 = Import.from_dict(response.json())
 
         return response_200
 
     if response.status_code == 400:
-        response_400 = PinError.from_dict(response.json())
+        response_400 = APIError.from_dict(response.json())
 
         return response_400
 
     if response.status_code == 401:
-        response_401 = PinError.from_dict(response.json())
+        response_401 = APIError.from_dict(response.json())
 
         return response_401
 
+    if response.status_code == 403:
+        response_403 = APIError.from_dict(response.json())
+
+        return response_403
+
     if response.status_code == 404:
-        response_404 = PinError.from_dict(response.json())
+        response_404 = APIError.from_dict(response.json())
 
         return response_404
 
-    if response.status_code == 409:
-        response_409 = PinError.from_dict(response.json())
+    if response.status_code == 429:
+        response_429 = APIError.from_dict(response.json())
 
-        return response_409
+        return response_429
 
-    if 400 <= response.status_code <= 499:
-        response_4xx = PinError.from_dict(response.json())
+    if response.status_code == 500:
+        response_500 = APIError.from_dict(response.json())
 
-        return response_4xx
-
-    if 500 <= response.status_code <= 599:
-        response_5xx = PinError.from_dict(response.json())
-
-        return response_5xx
+        return response_500
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -71,7 +71,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[PinError | PinRequest]:
+) -> Response[APIError | Import]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -81,29 +81,31 @@ def _build_response(
 
 
 def sync_detailed(
-    requestid: str,
+    import_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[PinError | PinRequest]:
-    """Get a pin request
+) -> Response[APIError | Import]:
+    """Read an import
 
-     The IPFS Pinning Service API.
+     The key's own import as it stands: `reading` while it waits for the zip and checks the index,
+    `importing` while it makes files, then `done`, or `failed`, with the first `fault` of the index
+    where it was at fault, or the line it `stopped_line` at.
 
-    Scope: `pins`.
+    Scope: `files`.
 
     Args:
-        requestid (str):
+        import_id (str):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[PinError | PinRequest]
+        Response[APIError | Import]
     """
 
     kwargs = _get_kwargs(
-        requestid=requestid,
+        import_id=import_id,
     )
 
     response = client.get_httpx_client().request(
@@ -114,57 +116,61 @@ def sync_detailed(
 
 
 def sync(
-    requestid: str,
+    import_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> PinError | PinRequest | None:
-    """Get a pin request
+) -> APIError | Import | None:
+    """Read an import
 
-     The IPFS Pinning Service API.
+     The key's own import as it stands: `reading` while it waits for the zip and checks the index,
+    `importing` while it makes files, then `done`, or `failed`, with the first `fault` of the index
+    where it was at fault, or the line it `stopped_line` at.
 
-    Scope: `pins`.
+    Scope: `files`.
 
     Args:
-        requestid (str):
+        import_id (str):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        PinError | PinRequest
+        APIError | Import
     """
 
     return sync_detailed(
-        requestid=requestid,
+        import_id=import_id,
         client=client,
     ).parsed
 
 
 async def asyncio_detailed(
-    requestid: str,
+    import_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[PinError | PinRequest]:
-    """Get a pin request
+) -> Response[APIError | Import]:
+    """Read an import
 
-     The IPFS Pinning Service API.
+     The key's own import as it stands: `reading` while it waits for the zip and checks the index,
+    `importing` while it makes files, then `done`, or `failed`, with the first `fault` of the index
+    where it was at fault, or the line it `stopped_line` at.
 
-    Scope: `pins`.
+    Scope: `files`.
 
     Args:
-        requestid (str):
+        import_id (str):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[PinError | PinRequest]
+        Response[APIError | Import]
     """
 
     kwargs = _get_kwargs(
-        requestid=requestid,
+        import_id=import_id,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -173,30 +179,32 @@ async def asyncio_detailed(
 
 
 async def asyncio(
-    requestid: str,
+    import_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> PinError | PinRequest | None:
-    """Get a pin request
+) -> APIError | Import | None:
+    """Read an import
 
-     The IPFS Pinning Service API.
+     The key's own import as it stands: `reading` while it waits for the zip and checks the index,
+    `importing` while it makes files, then `done`, or `failed`, with the first `fault` of the index
+    where it was at fault, or the line it `stopped_line` at.
 
-    Scope: `pins`.
+    Scope: `files`.
 
     Args:
-        requestid (str):
+        import_id (str):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        PinError | PinRequest
+        APIError | Import
     """
 
     return (
         await asyncio_detailed(
-            requestid=requestid,
+            import_id=import_id,
             client=client,
         )
     ).parsed
