@@ -86,7 +86,7 @@ def _parse_response(
         return response_503
 
     if client.raise_on_unexpected_status:
-        raise errors.UnexpectedStatus(response.status_code, response.content)
+        raise errors.UnexpectedStatus(response.status_code)
     else:
         return None
 
@@ -94,12 +94,22 @@ def _parse_response(
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> Response[APIError | SpaceChangedEvent | WebhookTestEvent]:
-    return Response(
-        status_code=HTTPStatus(response.status_code),
-        content=response.content,
-        headers=response.headers,
-        parsed=_parse_response(client=client, response=response),
-    )
+    try:
+        parsed = _parse_response(client=client, response=response)
+    except errors.UnreadableAnswer:
+        raise
+    except Exception:
+        # A parser's error holds the answer, as JSONDecodeError's doc holds its whole body.
+        pass
+    else:
+        return Response(
+            status_code=HTTPStatus(response.status_code),
+            content=response.content,
+            headers=response.headers,
+            parsed=parsed,
+        )
+    # Raised outside the except block, so that the parser's error is no part of this one.
+    raise errors.UnreadableAnswer(response.status_code)
 
 
 def sync_detailed(

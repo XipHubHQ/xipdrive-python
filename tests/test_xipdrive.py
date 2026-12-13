@@ -11,7 +11,8 @@ import pytest
 from tests import answers
 from tests.standin import Reply, StandIn, same
 from xipdrive_sdk import API_VERSION, XipDrive, errors
-from xipdrive_sdk.api.files import get_item, get_space
+from xipdrive_sdk.api.audit import list_audit_events
+from xipdrive_sdk.api.files import get_file_content, get_item, get_space
 from xipdrive_sdk.models import APIError, Item, Space
 
 SPACE = same(answers.success(answers.operation("getSpace")))
@@ -119,3 +120,53 @@ def test_the_space_the_document_gives_is_read_whole() -> None:
 
     assert isinstance(space, Space)
     assert space.id == json.loads(reply.body)["id"]
+
+
+def assert_holds_nothing(error: errors.UnreadableAnswer, name: str) -> None:
+    """The error says the ruled words, chains nothing, and holds nothing of the answer, each of
+    which carries the word signature."""
+    assert str(error) == "The answer could not be read.", name
+    assert error.__cause__ is None and error.__context__ is None, name
+    assert "signature" not in repr((error.args, vars(error))), name
+
+
+def test_an_answer_that_cant_be_read_is_quoted_by_no_error() -> None:
+    item = answers.success(answers.operation("getItem")).body
+    timeless = json.dumps({**json.loads(item), "created_at": "signature"})
+    replies = {
+        "a page": Reply(200, "<html>signature</html>", "text/html"),
+        "text after its JSON": Reply(200, item + " signature"),
+        "a bad date": Reply(200, timeless),
+        "a member missing": Reply(200, json.dumps({"signature": "signature"})),
+        "null": Reply(200, "null"),
+        "nothing": Reply(200),
+        "a status the document doesn't give": Reply(418, "signature", "text/plain"),
+        "a refusal that is no JSON": Reply(500, "<html>signature</html>", "text/html"),
+    }
+    for name, reply in replies.items():
+        with pytest.raises(errors.UnreadableAnswer) as raised:
+            get_item.sync(answers.ID, client=client_of("key-a", StandIn(same(reply))))
+        assert_holds_nothing(raised.value, name)
+
+
+def test_a_page_in_place_of_the_audit_trail_cant_be_read() -> None:
+    stand_in = StandIn(same(Reply(200, "<html>signature</html>", "text/html")))
+
+    with pytest.raises(errors.UnreadableAnswer) as raised:
+        list_audit_events.sync(client=client_of("key-a", stand_in))
+
+    assert_holds_nothing(raised.value, "a page")
+
+
+def test_a_download_with_no_redirect_it_can_read_is_an_error_that_quotes_nothing() -> None:
+    replies = {
+        "a page": Reply(200, "<html>signature</html>", "text/html"),
+        "no address": Reply(302),
+        "an address it can't parse": Reply(
+            302, headers={"Location": "https://content.example.com:signature/1"}
+        ),
+    }
+    for name, reply in replies.items():
+        with pytest.raises(errors.UnreadableAnswer) as raised:
+            get_file_content.sync(answers.ID, client=client_of("key-a", StandIn(same(reply))))
+        assert_holds_nothing(raised.value, name)

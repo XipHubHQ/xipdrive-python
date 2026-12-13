@@ -36,6 +36,11 @@ def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> APIError | str | None:
     if response.status_code == 200:
+        # The one answer that is text is the audit trail's lines, application/x-ndjson, or nothing
+        # where the range holds none: a page in their place can't be read.
+        kind = response.headers.get("content-type", "").lower()
+        if response.content and not kind.startswith("application/x-ndjson"):
+            raise errors.UnreadableAnswer(response.status_code)
         response_200 = response.text
         return response_200
 
@@ -70,7 +75,7 @@ def _parse_response(
         return response_500
 
     if client.raise_on_unexpected_status:
-        raise errors.UnexpectedStatus(response.status_code, response.content)
+        raise errors.UnexpectedStatus(response.status_code)
     else:
         return None
 
@@ -78,12 +83,22 @@ def _parse_response(
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> Response[APIError | str]:
-    return Response(
-        status_code=HTTPStatus(response.status_code),
-        content=response.content,
-        headers=response.headers,
-        parsed=_parse_response(client=client, response=response),
-    )
+    try:
+        parsed = _parse_response(client=client, response=response)
+    except errors.UnreadableAnswer:
+        raise
+    except Exception:
+        # A parser's error holds the answer, as JSONDecodeError's doc holds its whole body.
+        pass
+    else:
+        return Response(
+            status_code=HTTPStatus(response.status_code),
+            content=response.content,
+            headers=response.headers,
+            parsed=parsed,
+        )
+    # Raised outside the except block, so that the parser's error is no part of this one.
+    raise errors.UnreadableAnswer(response.status_code)
 
 
 def sync_detailed(

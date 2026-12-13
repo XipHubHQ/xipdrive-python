@@ -44,6 +44,9 @@ def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> APIError | Any | None:
     if response.status_code == 302:
+        # The redirect's address is the answer: without one there is nothing to read.
+        if not response.headers.get("location"):
+            raise errors.UnreadableAnswer(response.status_code)
         response_302 = cast(Any, None)
         return response_302
 
@@ -88,7 +91,7 @@ def _parse_response(
         return response_500
 
     if client.raise_on_unexpected_status:
-        raise errors.UnexpectedStatus(response.status_code, response.content)
+        raise errors.UnexpectedStatus(response.status_code)
     else:
         return None
 
@@ -96,12 +99,22 @@ def _parse_response(
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> Response[APIError | Any]:
-    return Response(
-        status_code=HTTPStatus(response.status_code),
-        content=response.content,
-        headers=response.headers,
-        parsed=_parse_response(client=client, response=response),
-    )
+    try:
+        parsed = _parse_response(client=client, response=response)
+    except errors.UnreadableAnswer:
+        raise
+    except Exception:
+        # A parser's error holds the answer, as JSONDecodeError's doc holds its whole body.
+        pass
+    else:
+        return Response(
+            status_code=HTTPStatus(response.status_code),
+            content=response.content,
+            headers=response.headers,
+            parsed=parsed,
+        )
+    # Raised outside the except block, so that the parser's error is no part of this one.
+    raise errors.UnreadableAnswer(response.status_code)
 
 
 def sync_detailed(
@@ -136,11 +149,17 @@ def sync_detailed(
         acknowledge_unscannable=acknowledge_unscannable,
     )
 
-    response = client.get_httpx_client().request(
-        **kwargs,
-    )
-
-    return _build_response(client=client, response=response)
+    try:
+        response = client.get_httpx_client().request(
+            **kwargs,
+        )
+    except httpx.RemoteProtocolError:
+        # httpx parses a redirect's Location even where it doesn't follow it, and its error quotes
+        # it: that address opens the file.
+        pass
+    else:
+        return _build_response(client=client, response=response)
+    raise errors.UnreadableAnswer()
 
 
 def sync(
@@ -209,9 +228,15 @@ async def asyncio_detailed(
         acknowledge_unscannable=acknowledge_unscannable,
     )
 
-    response = await client.get_async_httpx_client().request(**kwargs)
-
-    return _build_response(client=client, response=response)
+    try:
+        response = await client.get_async_httpx_client().request(**kwargs)
+    except httpx.RemoteProtocolError:
+        # httpx parses a redirect's Location even where it doesn't follow it, and its error quotes
+        # it: that address opens the file.
+        pass
+    else:
+        return _build_response(client=client, response=response)
+    raise errors.UnreadableAnswer()
 
 
 async def asyncio(

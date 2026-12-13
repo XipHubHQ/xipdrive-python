@@ -1,16 +1,18 @@
-"""Contains shared errors types that can be raised from API functions"""
+"""The errors a call raises."""
 
 
-class UnexpectedStatus(Exception):
-    """Raised by api functions when the response status an undocumented status and Client.raise_on_unexpected_status is True"""
+class UnreadableAnswer(Exception):
+    """The answer could not be read: a body that isn't the API's, or a status its document doesn't
+    give. It holds the status, and nothing else of the answer."""
 
-    def __init__(self, status_code: int, content: bytes):
+    def __init__(self, status_code: int | None = None) -> None:
         self.status_code = status_code
-        self.content = content
-
-        super().__init__(
-            f"Unexpected status code: {status_code}\n\nResponse content:\n{content.decode(errors='ignore')}"
-        )
+        super().__init__("The answer could not be read.")
 
 
-__all__ = ["UnexpectedStatus"]
+class UnexpectedStatus(UnreadableAnswer):
+    """The UnreadableAnswer of a status the API's document doesn't give, raised unless the client's
+    raise_on_unexpected_status is False."""
+
+
+__all__ = ["UnexpectedStatus", "UnreadableAnswer"]
