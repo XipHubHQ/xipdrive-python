@@ -40,7 +40,7 @@ BEARER = re.compile(r"Bearer \S+\Z")
 # A whole number, as a parameter's text or a status gives one.
 INTEGER = re.compile(r"[+-]?[0-9]+")
 
-# A parameter's place in a path, {fax_id}.
+# A parameter's place in a path, {file_id}.
 PATH_PARAMETER = re.compile(r"\{([^}]+)\}")
 
 # A pattern's pieces: an escape, \p{Name} among them, or one character.
@@ -171,7 +171,7 @@ class Document:
         return found
 
     def pointer(self, ref: str) -> dict[str, object]:
-        """The object a local reference, #/components/schemas/Fax, names."""
+        """The object a local reference, #/components/schemas/Item, names."""
         if not ref.startswith("#/"):
             raise ValueError(f"{ref} is no reference into the document")
         value: object = self.raw
