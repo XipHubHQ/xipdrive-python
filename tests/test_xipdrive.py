@@ -6,6 +6,7 @@ document doesn't give, and reads an answer that gains a member or a value."""
 import json
 from typing import Any
 
+import httpx
 import pytest
 
 from tests import answers
@@ -170,3 +171,11 @@ def test_a_download_with_no_redirect_it_can_read_is_an_error_that_quotes_nothing
         with pytest.raises(errors.UnreadableAnswer) as raised:
             get_file_content.sync(answers.ID, client=client_of("key-a", StandIn(same(reply))))
         assert_holds_nothing(raised.value, name)
+
+
+def test_a_download_whose_connection_drops_raises_the_transports_own_error() -> None:
+    def dropped(request: httpx.Request) -> Reply:
+        raise httpx.RemoteProtocolError("Server disconnected", request=request)
+
+    with pytest.raises(httpx.RemoteProtocolError):
+        get_file_content.sync(answers.ID, client=client_of("key-a", StandIn(dropped)))

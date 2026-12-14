@@ -153,10 +153,11 @@ def sync_detailed(
         response = client.get_httpx_client().request(
             **kwargs,
         )
-    except httpx.RemoteProtocolError:
+    except httpx.RemoteProtocolError as error:
         # httpx parses a redirect's Location even where it doesn't follow it, and its error quotes
-        # it: that address opens the file.
-        pass
+        # it: that address opens the file. Any other error of the transport's is raised as it is.
+        if not isinstance(error.__context__, httpx.InvalidURL):
+            raise
     else:
         return _build_response(client=client, response=response)
     raise errors.UnreadableAnswer()
@@ -230,10 +231,11 @@ async def asyncio_detailed(
 
     try:
         response = await client.get_async_httpx_client().request(**kwargs)
-    except httpx.RemoteProtocolError:
+    except httpx.RemoteProtocolError as error:
         # httpx parses a redirect's Location even where it doesn't follow it, and its error quotes
-        # it: that address opens the file.
-        pass
+        # it: that address opens the file. Any other error of the transport's is raised as it is.
+        if not isinstance(error.__context__, httpx.InvalidURL):
+            raise
     else:
         return _build_response(client=client, response=response)
     raise errors.UnreadableAnswer()
