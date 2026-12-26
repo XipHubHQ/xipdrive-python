@@ -17,8 +17,9 @@ _PREFIX = re.compile(r"[!-~][ -~]*")
 class XipDrive(AuthenticatedClient):
     """The client each call in ``xipdrive_sdk.api`` takes: ``XipDrive(api_key)``.
 
-    A key that holds a space, a line break or a non-ASCII character, as one pasted or read from a
-    file may, raises ``ValueError``, which quotes none of it.
+    The key goes without the spaces and line breaks around it, which one pasted or read from a file
+    may have. One that holds a space, a line break or a non-ASCII character still raises
+    ``ValueError``, which quotes none of it.
     """
 
     __slots__ = ()
@@ -27,8 +28,10 @@ class XipDrive(AuthenticatedClient):
         # with_headers, with_cookies and with_timeout copy a client by attrs.evolve, which gives
         # each of the generated client's fields by its own name: the key comes as token.
         token = options.pop("token", api_key)
-        # The error of a header that can't be sent quotes it, and your own logs would keep it, so the
-        # key's is refused here first, unquoted. An empty key is the API's to refuse.
+        if token:
+            token = token.strip()
+        # The error of a header that can't be sent quotes it, and your own logs would keep it, so
+        # the key's is refused here first, unquoted. An empty key is the API's to refuse.
         if token and not _KEY.fullmatch(token):
             raise ValueError(
                 "xipdrive: the API key holds a space, a line break or a non-ASCII character"

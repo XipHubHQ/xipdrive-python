@@ -1,8 +1,8 @@
 """XipDrive, the client each call takes: it starts with a key, sends to the API's own address unless
-given another, keeps its key to itself, refuses a key no header can carry without quoting it, names
-the version the SDK is generated from on every request, keeps both through a copy, answers a refusal
-as the API's own error and raises on a status the document doesn't give, and reads an answer that
-gains a member or a value."""
+given another, keeps its key to itself, sends it without the spaces around it, refuses one no header
+can carry without quoting it, names the version the SDK is generated from on every request, keeps
+both through a copy, answers a refusal as the API's own error and raises on a status the document
+doesn't give, and reads an answer that gains a member or a value."""
 
 import json
 import traceback
@@ -83,15 +83,21 @@ def test_xipdrive_shows_no_key_when_printed() -> None:
     assert repr(xipdrive) == "XipDrive(base_url='https://api.xipdrive.com')"
 
 
+@pytest.mark.parametrize("key", ["key-a\n", " key-a", "key-a\r\n", "\tkey-a "])
+def test_a_key_goes_without_the_spaces_around_it(key: str) -> None:
+    stand_in = StandIn(SPACE)
+    client = client_of(key, stand_in)
+
+    get_space.sync(answers.ID, client=client)
+    get_space.sync(answers.ID, client=client.with_headers({"X-Trace": "trace-1"}))
+
+    assert keys_of(stand_in) == [["Bearer key-a"], ["Bearer key-a"]]
+
+
 @pytest.mark.parametrize(
     "key",
-    [
-        "xipdrive_key_live_example\n",
-        "xipdrive_key_live_example ",
-        "xipdrive_key_\nlive_example",
-        "xipdrive_key_live_exampl\u00e9",
-    ],
-    ids=["a line break at its end", "a space at its end", "a line break inside", "not ASCII"],
+    ["xipdrive_key_\nlive_example", "xipdrive_key live_example", "xipdrive_key_live_exampl\u00e9"],
+    ids=["a line break inside", "a space inside", "not ASCII"],
 )
 def test_a_key_no_header_can_carry_is_refused_and_quoted_by_no_error(key: str) -> None:
     with pytest.raises(ValueError) as refused:
