@@ -1,9 +1,11 @@
 """XipDrive, the client each call takes: it starts with a key, sends to the API's own address unless
-given another, keeps its key to itself, names the version the SDK is generated from on every request,
-keeps both through a copy, answers a refusal as the API's own error and raises on a status the
-document doesn't give, and reads an answer that gains a member or a value."""
+given another, keeps its key to itself, refuses a key no header can carry without quoting it, names
+the version the SDK is generated from on every request, keeps both through a copy, answers a refusal
+as the API's own error and raises on a status the document doesn't give, and reads an answer that
+gains a member or a value."""
 
 import json
+import traceback
 from typing import Any
 
 import httpx
@@ -79,6 +81,36 @@ def test_xipdrive_shows_no_key_when_printed() -> None:
     xipdrive = XipDrive("xipdrive_key_live_example")
 
     assert repr(xipdrive) == "XipDrive(base_url='https://api.xipdrive.com')"
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "xipdrive_key_live_example\n",
+        "xipdrive_key_live_example ",
+        "xipdrive_key_\nlive_example",
+        "xipdrive_key_live_exampl\u00e9",
+    ],
+    ids=["a line break at its end", "a space at its end", "a line break inside", "not ASCII"],
+)
+def test_a_key_no_header_can_carry_is_refused_and_quoted_by_no_error(key: str) -> None:
+    with pytest.raises(ValueError) as refused:
+        XipDrive(key)
+
+    assert str(refused.value) == (
+        "xipdrive: the API key holds a space, a line break or a non-ASCII character"
+    )
+    assert "live_" not in "".join(traceback.format_exception(refused.value))
+
+
+@pytest.mark.parametrize("prefix", ["Bearer\n", " Bearer"], ids=["a line break", "a space first"])
+def test_a_prefix_no_header_can_carry_is_refused_and_the_key_quoted_by_no_error(
+    prefix: str,
+) -> None:
+    with pytest.raises(ValueError, match="xipdrive: the key's prefix starts with") as refused:
+        XipDrive("xipdrive_key_live_example", prefix=prefix)
+
+    assert "live_" not in "".join(traceback.format_exception(refused.value))
 
 
 def test_a_refusal_is_the_apis_own_error() -> None:
