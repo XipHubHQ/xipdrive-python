@@ -107,8 +107,11 @@ def test_a_key_no_header_can_carry_is_refused_and_quoted_by_no_error(key: str) -
 def test_a_prefix_no_header_can_carry_is_refused_and_the_key_quoted_by_no_error(
     prefix: str,
 ) -> None:
+    # Named, since a traceback shows the line that raised, as it's written.
+    key = "xipdrive_key_live_example"
+
     with pytest.raises(ValueError, match="xipdrive: the key's prefix starts with") as refused:
-        XipDrive("xipdrive_key_live_example", prefix=prefix)
+        XipDrive(key, prefix=prefix)
 
     assert "live_" not in "".join(traceback.format_exception(refused.value))
 
